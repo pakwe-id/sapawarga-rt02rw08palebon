@@ -459,31 +459,69 @@
   }
 
   // ========== 9. HAL: Admin (Super Admin) ==========
+  function muatUsers() {
+    return sbApi.listUsers().then(function (r) {
+      Cache.users = r.data || []; return Cache.users;
+    }).catch(function (err) { Cache.users = []; toast('Gagal memuat daftar user: ' + (err.message || err), 'bahaya'); });
+  }
+
   HAL.admin = function () {
-    return kepalaHal('Admin Super', 'Kelola akun pengurus dan akses sistem') +
+    return kepalaHal('Admin Super', 'Kelola akun pengguna dan akses sistem') +
       '<div class="grid grid-2" style="align-items:start">' +
-      '<section class="kartu"><h2>Daftar Pengurus</h2><div id="daftarAdminPengurus">' + kosong('Memuat…', 'warga') + '</div>' +
-      '<button class="btn btn-garis btn-kecil" id="btnTambahPengurusAdmin">' + ikSafe('tambah') + 'Tambah Pengurus</button></section>' +
+      '<section class="kartu"><h2>Daftar Pengguna</h2><div id="daftarAdminUsers">' + kosong('Memuat…', 'warga') + '</div>' +
+      '<button class="btn btn-garis btn-kecil" id="btnTambahUserAdmin">' + ikSafe('tambah') + 'Tambah Pengguna</button></section>' +
       '<section class="kartu"><h2>Tindakan Super Admin</h2>' +
-      '<button class="btn btn-garis" id="btnDaftarUser">' + ikSafe('warga') + 'Lihat Semua User</button>' +
-      '<p style="color:var(--redup);font-size:13px;margin:10px 0">Fitur: buat akun pengurus, nonaktifkan/aktifkan, reset kata sandi.</p>' +
+      '<button class="btn btn-garis" id="btnRefreshUsers">' + ikSafe('unduh') + 'Segarkan</button>' +
+      '<p style="color:var(--redup);font-size:13px;margin:10px 0">Fitur: buat akun, nonaktifkan/aktifkan, reset kata sandi.</p>' +
       '</section></div>';
   };
   HAL.adminPasca = function () {
-    muatPengurus().then(renderAdminPengurus);
-    $('#btnTambahPengurusAdmin').addEventListener('click', formTambahPengurusAdmin);
+    muatUsers().then(renderAdminUsers);
+    $('#btnTambahUserAdmin').addEventListener('click', formTambahPengurusAdmin);
+    $('#btnRefreshUsers').addEventListener('click', function () { muatUsers().then(renderAdminUsers); });
   };
-  function renderAdminPengurus() {
-    var w = $('#daftarAdminPengurus');
-    if (!Cache.pengurus.length) { w.innerHTML = kosong('Belum ada data pengurus.', 'warga'); return; }
-    w.innerHTML = '<div class="tabel-wadah"><table><thead><tr><th>Nama</th><th>Jabatan</th><th>WhatsApp</th><th>Role</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
-      Cache.pengurus.map(function (p) {
-        // cari user terkait
-        var userRow = Cache.pengaturan && []; // placeholder
-        return '<tr><td><b>' + e(p.nama) + '</b></td><td>' + e(p.jabatan) + '</td><td>' + e(p.wa || '-') + '</td><td><span class="lencana netral">pengurus</span></td><td><span class="lencana sukses">Ya</span></td><td><button class="btn btn-garis btn-kecil" data-reset-pw="' + p.id + '">' + ikSafe('kunci') + 'Reset PW</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
+  function renderAdminUsers() {
+    var w = $('#daftarAdminUsers');
+    if (!Cache.users || !Cache.users.length) { w.innerHTML = kosong('Belum ada pengguna.', 'warga'); return; }
+    var rows = Cache.users.map(function (u) {
+      var aktif = u.is_active !== false;
+      var must = u.must_change_password === true;
+      var toggleLabel = aktif ? 'Nonaktifkan' : 'Aktifkan';
+      var toggleBtn = aktif ? 'btn-hapus' : 'btn-garis';
+      return '<tr><td><b>' + e(u.username) + '</b></td>' +
+        '<td><span class="lencana netral">' + e(u.role) + '</span></td>' +
+        '<td><span class="lencana ' + (aktif ? 'sukses' : 'bahaya') + '">' + (aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
+        '<td><span class="lencana ' + (must ? 'aksen' : 'netral') + '">' + (must ? 'Wajib ganti' : '—') + '</span></td>' +
+        '<td style="font-size:12px;color:var(--redup)">' + (u.created_at ? tglPanjang(String(u.created_at).slice(0, 10)) : '—') + '</td>' +
+        '<td>' +
+        '<button class="btn btn-garis btn-kecil ' + toggleBtn + '" data-toggle-user="' + u.auth_id + '">' + ikSafe('kunci') + ' ' + toggleLabel + '</button> ' +
+        '<button class="btn btn-garis btn-kecil" data-reset-pw="' + u.auth_id + '">' + ikSafe('kunci') + 'Reset PW</button>' +
+        '</td></tr>';
+    }).join('');
+    w.innerHTML = '<div class="tabel-wadah"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Kata Sandi</th><th>Dibuat</th><th>Aksi</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    $$('[data-toggle-user]').forEach(function (b) {
+      b.addEventListener('click', function () { toggleUserActive(b.dataset.toggleUser); });
+    });
     $$('[data-reset-pw]').forEach(function (b) {
       b.addEventListener('click', function () { resetPasswordAdmin(b.dataset.resetPw); });
+    });
+  }
+  function toggleUserActive(authId) {
+    var u = Cache.users.filter(function (x) { return x.auth_id === authId; })[0];
+    if (!u) return;
+    var akanAktif = u.is_active === false;
+    konfirmasi(akanAktif ? 'Aktifkan ' + e(u.username) + '?' : 'Nonaktifkan ' + e(u.username) + '?', 'Akun akan ' + (akanAktif ? 'diaktifkan' : 'dinonaktifkan') + ' dan tidak dapat login.', akanAktif ? 'Aktifkan' : 'Nonaktifkan', function () {
+      var p = akanAktif ? sbApi.enableUser(authId) : sbApi.disableUser(authId);
+      p.then(function () { toast('Akun ' + (akanAktif ? 'diaktifkan' : 'dinonaktifkan') + '.'); muatUsers().then(renderAdminUsers); }).catch(function (err) { toast(err.message || 'Gagal.', 'bahaya'); });
+    });
+  }
+  function resetPasswordAdmin(authId) {
+    var u = Cache.users.filter(function (x) { return x.auth_id === authId; })[0];
+    if (!u) return;
+    konfirmasi('Reset kata sandi ' + e(u.username) + '?', 'Kata sandi akan diubah menjadi <b>admin123</b> dan pengguna wajib menggantinya saat login berikutnya.', 'Reset', function () {
+      window.sbApi.adminAction('reset_password', { user_id: authId, password: 'admin123' }).then(function () {
+        return sbApi.updateUser(authId, { must_change_password: true });
+      }).then(function () { toast('Kata sandi direset. Pengguna wajib ganti saat login.'); muatUsers().then(renderAdminUsers); }).catch(function (err) { toast(err.message || 'Gagal reset kata sandi.', 'bahaya'); });
     });
   }
   function formTambahPengurusAdmin() {
@@ -504,20 +542,10 @@
           username: f.email.value, role: 'pengurus'
         }).then(function () {
           return window.sbApi.savePengurus({ jabatan: f.jabatan.value, nama: f.nama.value, wa: f.wa.value, urutan: Cache.pengurus.length + 1 });
-        }).then(function () { tutupModal(); toast('Akun pengurus dibuat.'); muatPengurus().then(renderAdminPengurus); }).catch(function (err) {
+        }).then(function () { tutupModal(); toast('Akun pengurus dibuat.'); muatUsers().then(renderAdminUsers); }).catch(function (err) {
           $('#addGalat', m).textContent = err.message || 'Gagal membuat akun.'; $('#addGalat', m).style.display = 'block';
         });
       });
-    });
-  }
-  function resetPasswordAdmin(pengurusId) {
-    var p = Cache.pengurus.filter(function (x) { return x.id === pengurusId; })[0];
-    if (!p) return;
-    konfirmasi('Reset kata sandi ' + e(p.nama) + '?', 'Kata sandi akan diubah menjadi <b>admin123</b> dan pengurus wajib menggantinya saat login berikutnya.', 'Reset', function () {
-      // Cari auth_id dari rt_users berdasarkan username/email — disini kita butuh mapping. Untuk sekarang gunakan Edge Function dengan user_id.
-      // Kita ambil auth_id lewat pencarian: asumsikan email = nama login. Untuk keperluan demo, gunakan adminAction dengan user_id yang dicari dari rt_users.
-      // Namun rt_users tidak punya email. Kita asumsikan ada mapping. Untuk kesederhanaan, tampilkan pesan.
-      toast('Fitur reset password dijalankan lewat Edge Function admin-users (butuh auth_id).', 'bahaya');
     });
   }
 
