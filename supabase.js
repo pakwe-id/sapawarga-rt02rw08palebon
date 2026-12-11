@@ -149,8 +149,20 @@
     saveBansos: function (row) { return SB.from('rt_bansos').upsert(row); },
     // KEGIATAN (Galeri)
     getKegiatan: function () { return SB.from('rt_kegiatan').select('*').order('tanggal', { ascending: false }); },
-    saveKegiatan: function (row) { return SB.from('rt_kegiatan').upsert(row); },
-    deleteKegiatan: function (id) { return SB.from('rt_kegiatan').delete().eq('id', id); },
+    saveKegiatan: function (row) {
+      if (row && row.id) return SB.from('rt_kegiatan').upsert(row);
+      return SB.from('rt_kegiatan').insert(row);
+    },
+    deleteKegiatan: function (id) {
+      return SB.from('rt_kegiatan').select('storage_path').eq('id', id).single().then(function (r) {
+        var path = r.data && r.data.storage_path;
+        var delDb = SB.from('rt_kegiatan').delete().eq('id', id);
+        if (path) {
+          return SB.storage.from(STORAGE_BUCKET).remove([path]).then(function () { return delDb; });
+        }
+        return delDb;
+      });
+    },
     // Storage: upload foto kegiatan
     uploadFoto: function (file, path) {
       return SB.storage.from(STORAGE_BUCKET).upload(path, file, { cacheControl: '3600', upsert: true });

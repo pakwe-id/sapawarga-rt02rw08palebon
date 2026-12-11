@@ -532,10 +532,12 @@
     return '<div class="galeri stagger">' + Cache.kegiatan.map(function (g) {
       var img = g.foto_url ? '<img src="' + e(g.foto_url) + '" alt="' + e(g.judul) + '">' : '<div style="width:100%;height:0;padding-bottom:75%;background:var(--permukaan-2);display:flex;align-items:center;justify-content:center;color:var(--redup);font-size:12px">Tanpa foto</div>';
       var bisaHapus = isSuperAdmin() || (g.created_by && g.created_by === (App.user && App.user.id));
+      var bisaEdit = bolehTulis;
       return '<figure class="galeri-item" data-kegiatan="' + g.id + '">' + img +
         '<figcaption><b>' + e(g.judul) + '</b><br><small style="color:var(--redup)">' + tglPanjang(g.tanggal) + '</small>' +
         (g.deskripsi ? '<br><span style="font-size:12px;color:var(--redup)">' + e(g.deskripsi) + '</span>' : '') +
-        (bisaHapus ? '<button class="btn btn-hapus btn-kecil" data-hapus-kegiatan="' + g.id + '" style="float:right;margin-top:6px">' + ikSafe('tutup') + '</button>' : '') +
+        (bisaEdit ? '<button class="btn btn-garis btn-kecil" data-edit-kegiatan="' + g.id + '" style="float:right;margin-top:6px">' + ikSafe('sunting') + 'Ubah</button>' : '') +
+        (bisaHapus ? '<button class="btn btn-hapus btn-kecil" data-hapus-kegiatan="' + g.id + '" style="float:right;margin-top:6px">' + ikSafe('tutup') + 'Hapus</button>' : '') +
         '</figcaption></figure>';
     }).join('') + '</div>';
   }
@@ -546,6 +548,8 @@
       if (h) { konfirmasi('Hapus kegiatan?', 'Foto dan data kegiatan akan dihapus.', 'Hapus', function () {
         window.sbApi.deleteKegiatan(h.dataset.hapusKegiatan).then(function () { toast('Dihapus'); muatKegiatan().then(render); }).catch(function (err) { toast(err.message, 'bahaya'); });
       }); }
+      var ed = ev.target.closest('[data-edit-kegiatan]');
+      if (ed) { var item = Cache.kegiatan.filter(function (x) { return x.id === ed.dataset.editKegiatan; })[0]; if (item) formTambahKegiatan(item); }
     });
   };
   function formTambahKegiatan(edit) {
@@ -566,9 +570,9 @@
         var f = ev.target;
         if (!f.judul.value.trim() || !f.tgl.value) { $('#kgGalat', m).textContent = 'Judul dan tanggal wajib diisi.'; $('#kgGalat', m).style.display = 'block'; return; }
         var simpanData = function (fotoUrl, storagePath) {
-          var row = { judul: f.judul.value.trim(), deskripsi: f.desc ? f.desc.value.trim() : '', tanggal: f.tgl.value, foto_url: fotoUrl, storage_path: storagePath, created_by: App.user && App.user.id };
+          var row = { judul: f.judul.value.trim(), deskripsi: f.deskripsi ? f.deskripsi.value.trim() : '', tanggal: f.tgl.value, foto_url: fotoUrl, storage_path: storagePath, created_by: App.user && App.user.id };
           if (edit) { row.id = g.id; }
-          var p = edit ? window.sbApi.saveKegiatan(row) : window.sbApi.saveKegiatan(row);
+          var p = window.sbApi.saveKegiatan(row);
           p.then(function () {
             if (fotoFile) {
               var path = 'kegiatan/' + idBaru('kg') + '/' + fotoFile.name;
@@ -580,7 +584,15 @@
             }
           }).then(function () { tutupModal(); toast('Kegiatan disimpan.'); muatKegiatan().then(render); }).catch(function (err) { $('#kgGalat', m).textContent = err.message || 'Gagal menyimpan.'; $('#kgGalat', m).style.display = 'block'; });
         };
-        simpanData(g.foto_url || '', g.storage_path || '');
+        // Upload foto dulu jika ada, baru simpan data dengan URL foto
+        if (fotoFile) {
+          var path = 'kegiatan/' + idBaru('kg') + '/' + fotoFile.name;
+          window.sbApi.uploadFoto(fotoFile, path).then(function () {
+            return window.sbApi.getFotoUrl(path);
+          }).then(function (url) { simpanData(url, path); }).catch(function (err) { $('#kgGalat', m).textContent = err.message || 'Gagal upload foto.'; $('#kgGalat', m).style.display = 'block'; });
+        } else {
+          simpanData(g.foto_url || '', g.storage_path || '');
+        }
       });
     });
   }
