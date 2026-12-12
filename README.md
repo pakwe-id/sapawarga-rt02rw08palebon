@@ -1,77 +1,63 @@
 # Website RT/RW: Warga, Iuran, Kas & Surat
 
-Aplikasi web untuk pengurus RT/RW. Ada halaman publik untuk warga (pengumuman, agenda, kontak pengurus, galeri kegiatan) dan panel pengurus berkunci login untuk mengelola data warga, iuran, kas, dan surat pengantar.
+Aplikasi web untuk pengurus RT/RW. Ada halaman publik untuk warga (pengumuman, agenda, kontak pengurus) dan panel pengurus berkunci PIN untuk mengelola data warga, iuran, kas, dan surat pengantar.
 
-Backend: **Supabase** (Auth + Database + Storage). Data tersimpan di cloud Supabase, tidak lagi hanya di browser. Login pakai email + kata sandi dengan opsi MFA TOTP (Google Authenticator). Role: `super_admin` dan `pengurus`.
+Semuanya murni HTML, CSS, dan JavaScript. Tidak perlu server, database, atau langganan. Data tersimpan di browser perangkat yang dipakai.
 
 ## Fitur
 
-- **Halaman publik warga**: hero dengan hitung mundur agenda terdekat, papan pengumuman, agenda, kontak pengurus (chat WhatsApp), **galeri kegiatan**.
-- **Panel pengurus** dikunci login Supabase (email + kata sandi, + TOTP bila aktif).
-- **Role Super Admin**: buat akun pengurus, nonaktifkan/aktifkan, reset kata sandi, kelola semua data. Halaman `/admin` dilindungi MFA TOTP.
-- **Role Pengurus**: hanya bisa kelola galeri kegiatan, pengumuman/agenda, dan iuran.
-- **Ringkas**: jumlah KK, jiwa, persentase iuran, saldo kas, daftar warga nunggak, aksi cepat.
-- **Data warga & KK**: tambah/ubah/hapus, anggota keluarga lengkap.
-- **Iuran bulanan per KK**: tandai lunas, hitung tunggakan, pengingat WhatsApp.
-- **Kas RT**: pemasukan/pengeluaran, saldo, grafik.
-- **Pengumuman & agenda**: tampil di halaman publik.
-- **Surat pengantar**: nomor otomatis, kop RT, cetak A4 / PDF.
-- **Galeri Kegiatan**: upload foto lewat dashboard, tampil di halaman publik.
-- **Ekspor/impor**: JSON cadangan.
-- **Tampilan**: mode terang/gelap, warna, huruf, sudut dari Pengaturan.
-- **PWA**: bisa di-install di HP, jalan offline (via service worker).
+- **Halaman publik warga**: hero dengan hitung mundur agenda terdekat, papan pengumuman (bisa disematkan), agenda, kontak pengurus dengan tombol chat WhatsApp.
+- **Panel pengurus** dikunci PIN lokal (contoh: **1234**).
+- **Ringkas**: jumlah KK (tetap/kontrak), jumlah jiwa (L/P), persentase iuran bulan ini, saldo kas, grafik kas 6 bulan, daftar warga yang perlu diingatkan, aksi cepat.
+- **Data warga & KK**: tambah/ubah/hapus, anggota keluarga lengkap (NIK, TTL, agama, pekerjaan, status kawin), cari nama/NIK/No. KK/alamat, saring tetap/kontrak.
+- **Iuran bulanan per KK**: tandai lunas sekali ketuk (otomatis masuk kas), hitung tunggakan, rekap 6 bulan, pengingat WhatsApp berformat rapi per KK, salin daftar belum bayar untuk grup WA.
+- **Kas RT**: pemasukan/pengeluaran per kategori, saldo, grafik SVG buatan sendiri (tanpa library).
+- **Pengumuman & agenda**: tampil di halaman publik, bisa dibagikan ke WhatsApp.
+- **Surat pengantar**: isi otomatis dari data warga, nomor surat otomatis (`001/RT05/RW02/XI/2026`), kop RT, siap cetak A4 atau simpan PDF.
+- **Ekspor/impor**: CSV warga, kas, iuran (bisa dibuka di Excel/Google Sheets), cadangan & pulihkan JSON.
+- **Tampilan**: mode terang/gelap, warna utama/aksen, huruf, dan sudut bisa diatur dari Pengaturan. Animasi halus dan otomatis mati kalau perangkat meminta gerak dikurangi.
+- **PWA**: bisa di-install di HP dan jalan tanpa internet (lewat https/localhost).
+- **Responsif**: sidebar di laptop, nav bawah di HP. Label, fokus keyboard, dan kontras memenuhi WCAG AA.
 
-## Cara menjalankan
+## Cara menjalankan (pemula)
 
-### 1. Siapkan Supabase
-1. Buat project di [supabase.com](https://supabase.com).
-2. Jalankan `supabase/schema.sql` di SQL Editor untuk membuat tabel, RLS, dan storage bucket `kegiatan`.
-3. Buat akun Super Admin pertama di Authentication > Users: email `admin@rt02rw08palebon.id`, kata sandi `admin123`.
-4. Masukkan baris ke tabel `rt_users`: username `admin`, role `super_admin`, `must_change_password = true`.
-5. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di `supabase.js` (dari Settings > API).
-6. (Opsional) Aktifkan MFA TOTP di Authentication > Factors.
+### Coba cepat
+1. Unduh folder ini lalu klik ganda `index.html`. Halaman publik langsung tampil dengan data contoh.
+2. Klik **Pengurus** di kanan atas, masukkan PIN **1234**.
+3. Mau langsung masuk panel tanpa PIN (untuk demo)? Buka `index.html?demo`. Mode demo tidak mengubah data aslimu.
 
-### 2. Jalankan
-1. Buka `index.html` langsung di browser (perlu HTTPS untuk Supabase & storage).
-2. Masuk dengan email & kata sandi. Super Admin pertama wajib ganti kata sandi saat login pertama.
-3. Klik **Masuk** / **Keluar** di kanan atas header.
+### Pakai beneran
+1. Unggah semua berkas ke hosting statis gratis yang HTTPS: GitHub Pages, Netlify, Vercel, atau Cloudflare Pages.
+   - GitHub Pages: buat repo, unggah berkas, buka **Settings → Pages → Deploy from branch → main / root**.
+2. Buka alamatnya di HP pengurus, lalu menu ⋮ → **Install aplikasi**.
+3. Masuk panel, buka **Pengaturan** (ikon gerigi di HP):
+   - isi Identitas RT, besaran iuran, cara bayar, dan daftar pengurus,
+   - ganti PIN,
+   - klik **Kosongkan semua data**, lalu mulai isi data warga (atau impor CSV).
+4. Rutin klik **Unduh cadangan JSON**. Data hanya ada di perangkat itu, jadi cadangan adalah penyelamat kalau HP ganti atau browser dibersihkan.
 
-### 3. Deploy
-Unggah semua berkas ke hosting statis HTTPS: GitHub Pages, Netlify, Vercel, Cloudflare Pages.
+> Catatan: halaman publik menampilkan data dari perangkat yang membukanya. Untuk papan pengumuman yang dibaca warga dari HP masing-masing, bagikan pengumuman lewat tombol **Bagikan ke WA**, atau pasang aplikasi di satu perangkat bersama (misal tablet di pos ronda).
+> PIN hanya kunci tampilan di perangkat itu, bukan pengamanan server. Jangan pakai di komputer umum.
 
 ## Struktur folder
 
 ```
 website-rt/
-├── index.html              kerangka halaman
-├── tema.css                token warna/huruf/sudut
-├── tema.js                 nama RT & mode bawaan
-├── style.css               tampilan, animasi, cetak A4
-├── data.js                 window.GAMBAR (logo & foto)
-├── app.js                  semua logika (Supabase, Auth, TOTP, role, HAL)
-├── supabase.js             client & helper API Supabase
-├── supabase/schema.sql     tabel, RLS, bucket Supabase
-├── supabase/functions/admin-users/index.ts   Edge Function super_admin
-├── sw.js                   service worker (offline/PWA)
-├── manifest.webmanifest    info PWA
-├── ikon.svg                ikon aplikasi
-├── img/                    logo & foto
-├── DESIGN.md               aturan desain
-├── AGENTS.md               ringkasan untuk agen AI
-├── LICENSE                 lisensi Nonkomersial Maliki Studio
-└── .claude/skills/         skill Claude untuk mengubah aplikasi
+├── index.html            kerangka halaman
+├── tema.css              token warna/huruf/sudut (diubah customizer)
+├── tema.js               nama RT & mode bawaan
+├── style.css             tampilan, animasi, gaya cetak A4
+├── data.js               data contoh RT 05/RW 02 (fiktif)
+├── app.js                semua logika aplikasi
+├── sw.js                 service worker (offline)
+├── manifest.webmanifest  info PWA
+├── ikon.svg              ikon aplikasi
+├── DESIGN.md             aturan desain (token, komponen, motion)
+├── AGENTS.md             ringkasan untuk agen AI
+└── .claude/skills/ubah-website-rt/SKILL.md   skill Claude untuk mengubah aplikasi
 ```
 
-## Lisensi
-
-Lisensi Nonkomersial Maliki Studio (lihat `LICENSE`): gratis dipakai untuk usaha/organisasi sendiri dan boleh diubah, **wajib mencantumkan kreator** (Template oleh Maliki Saputra, @malikisaputra), dan **tidak boleh diperjualbelikan** tanpa izin.
-
----
-
-Dibuat oleh **Maliki Studio** — malikisaputra.biz.id, follow TikTok/IG **@malikisaputra**
-
-<!-- kredit-maliki -->
-**Kredit:** Template oleh Maliki Saputra (@malikisaputra) — https://malikisaputra.biz.id. Kredit di footer & kepala berkas wajib dipertahankan.
+## Ubah brand & warna
 
 - **Nama RT di judul & kop surat**: ubah `nama` di `tema.js`, atau lewat Pengaturan › Tampilan.
 - **Warna, huruf, sudut**: ubah `tema.css`. Seluruh warna lain diturunkan otomatis dari `--tema-utama` dan `--tema-aksen`.
