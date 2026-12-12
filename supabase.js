@@ -12,6 +12,9 @@
   var SUPABASE_FUNCTIONS_URL = SUPABASE_URL + '/functions/v1';
   var STORAGE_BUCKET = 'kegiatan';
 
+  // Tandai apakah kredensial sudah diganti dari placeholder
+  window.SUPABASE_CONFIGURED = !(SUPABASE_URL.indexOf('PROJECT_REF') >= 0 || SUPABASE_ANON_KEY === 'PUBLIC_ANON_KEY');
+
   // ==================== Inisialisasi client ====================
   var createClient = window.supabaseCreateClient || window.createClient || window.supabase || null;
   if (createClient) {

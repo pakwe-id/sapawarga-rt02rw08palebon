@@ -913,20 +913,29 @@
 
   // ========== 13. Mulai ==========
   function mulai() {
-    if (!window.SB) {
-      $('#isi').innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:24px;color:var(--bahaya)">⚠</div><p style="color:var(--redup);margin-top:12px">Supabase client belum dimuat.</p><p style="font-size:13px;color:var(--redup)">Pastikan <code>supabase.js</code> dan <code>@supabase/supabase-js</code> tersedia di <code>index.html</code>.</p></div>';
-      return;
+    try {
+      if (!window.SB) {
+        $('#isi').innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:24px;color:var(--bahaya)">⚠</div><p style="color:var(--redup);margin-top:12px">Supabase client belum dimuat.</p><p style="font-size:13px;color:var(--redup)">Pastikan <code>supabase.js</code> dan <code>@supabase/supabase-js</code> tersedia di <code>index.html</code>.</p></div>';
+        return;
+      }
+      if (window.SUPABASE_CONFIGURED === false) {
+        $('#isi').innerHTML = '<div style="text-align:center;padding:48px 16px"><div style="font-size:24px;color:var(--bahaya)">⚠</div><h2 style="margin:16px 0 8px">Supabase belum dikonfigurasi</h2><p style="color:var(--redup);max-width:480px;margin:0 auto 16px">Buka <code>supabase.js</code> dan ganti <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> dengan nilai asli dari dasbor Supabase (Settings &gt; API). Setelah itu jalankan <code>supabase/schema.sql</code> di SQL Editor Supabase.</p><p style="font-size:12px;color:var(--redup)">Halaman publik akan tampil dengan data kosong hingga dikonfigurasi.</p></div>';
+        render();
+        return;
+      }
+      initAuth();
+      // Muat semua data awal (Supabase)
+      Promise.all([muatPengaturan(), muatPengurus(), muatKK(), muatAnggota(), muatKas(), muatIuran(), muatInfo(), muatSurat(), muatKegiatan(), muatMutasi()]).then(function () {
+        render();
+      }).catch(function (err) {
+        toast('Gagal memuat data awal: ' + (err.message || err), 'bahaya');
+        render();
+      });
+      window.addEventListener('hashchange', function () { if (modalEl.open) tutupModal(); render(); });
+      window.addEventListener('afterprint', function () { $('#cetak').innerHTML = ''; });
+    } catch (err) {
+      $('#isi').innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:24px;color:var(--bahaya)">⚠</div><p style="color:var(--redup);margin-top:12px">Error memuat aplikasi: ' + e((err && err.message) || String(err)) + '</p></div>';
     }
-    initAuth();
-    // Muat semua data awal (Supabase)
-    Promise.all([muatPengaturan(), muatPengurus(), muatKK(), muatAnggota(), muatKas(), muatIuran(), muatInfo(), muatSurat(), muatKegiatan(), muatMutasi()]).then(function () {
-      render();
-    }).catch(function (err) {
-      toast('Gagal memuat data awal: ' + (err.message || err), 'bahaya');
-      render();
-    });
-    window.addEventListener('hashchange', function () { if (modalEl.open) tutupModal(); render(); });
-    window.addEventListener('afterprint', function () { $('#cetak').innerHTML = ''; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();
 })();
