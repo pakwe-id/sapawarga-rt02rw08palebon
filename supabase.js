@@ -7,8 +7,8 @@
   'use strict';
 
   // ==================== KONFIGURASI (GANTI dengan milik Anda) ====================
-  var SUPABASE_URL = 'https://PROJECT_REF.supabase.co';
-  var SUPABASE_ANON_KEY = 'PUBLIC_ANON_KEY';
+  var SUPABASE_URL = 'https://qkshlnqohcimrlohwsnl.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_JZW1Apjubc90_0iz9cVR2A_4HglDABN';
   var SUPABASE_FUNCTIONS_URL = SUPABASE_URL + '/functions/v1';
   var STORAGE_BUCKET = 'kegiatan';
 
