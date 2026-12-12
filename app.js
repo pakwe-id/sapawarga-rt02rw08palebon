@@ -71,13 +71,15 @@
   function isPengurus() { return App.role === 'pengurus'; }
 
   function muatProfil(authId) {
-    return window.SB.from('rt_users').select('*').eq('auth_id', authId).single().then(function (r) {
-      if (r.error && r.error.code !== 'PGRST116') throw r.error;
+    return window.SB.from('rt_users').select('*').eq('auth_id', authId).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
       return r.data || null;
     });
   }
   function doLogin(email, password) {
-    return window.SB.auth.signInWithPassword({ email: email, password: password }).then(function (res) {
+    return window.SB.auth.signOut().then(function () {
+      return window.SB.auth.signInWithPassword({ email: email, password: password });
+    }).then(function (res) {
       if (!res.user) throw new Error('Login gagal.');
       return muatProfil(res.user.id).then(function (prof) {
         if (!prof || !prof.is_active) {
@@ -85,13 +87,15 @@
         }
         App.user = res.user; App.profile = prof; App.role = prof.role; App.loaded = true;
         if (prof.must_change_password) { location.hash = '#/ganti-password'; return; }
-        return window.SB.auth.mfa.listFactors().then(function (r) {
-          if (r.error) { App.totpPending = false; render(); return; }
-          var factors = (r.data && r.data.totp) || [];
-          var totp = factors.filter(function (f) { return f.factorType === 'totp'; })[0];
-          if (totp) { App.totpPending = true; App.totpFactorId = totp.id; location.hash = '#/totp'; }
-          else { App.totpPending = false; render(); }
-        });
+        try {
+          return window.SB.auth.mfa.listFactors().then(function (r) {
+            if (r.error) { App.totpPending = false; render(); return; }
+            var factors = (r.data && r.data.totp) || [];
+            var totp = factors.filter(function (f) { return f.factorType === 'totp'; })[0];
+            if (totp) { App.totpPending = true; App.totpFactorId = totp.id; location.hash = '#/totp'; }
+            else { App.totpPending = false; render(); }
+          }).catch(function () { App.totpPending = false; render(); });
+        } catch (x) { App.totpPending = false; render(); }
       });
     });
   }
