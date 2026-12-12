@@ -184,7 +184,8 @@
   }
 
   // ========== 4. Data loaders (Supabase) ==========
-  var Cache = { pengaturan: null, pengurus: [], kk: [], anggota: [], kas: [], iuran: [], info: [], surat: [], kegiatan: [], mutasi: [], tuanRumah: {}, bansos: [] };
+  var Cache = { pengaturan: null, pengurus: [], kk: [], anggota: [], kas: [], iuran: [], info: [], surat: [], kegiatan: [], mutasi: [], tuanRumah: {}, bansos: [], users: [] };
+  var HAL = {};
 
   function muatPengaturan() {
     return window.SB.from('rt_pengaturan').select('*').eq('id', 1).single().then(function (r) {

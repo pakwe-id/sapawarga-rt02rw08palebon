@@ -16,12 +16,15 @@
   window.SUPABASE_CONFIGURED = !(SUPABASE_URL.indexOf('PROJECT_REF') >= 0 || SUPABASE_ANON_KEY === 'PUBLIC_ANON_KEY');
 
   // ==================== Inisialisasi client ====================
-  var createClient = window.supabaseCreateClient || window.createClient || window.supabase || null;
+  var createClient = window.supabaseCreateClient || null;
+  if (typeof window.supabase === 'object' && window.supabase && typeof window.supabase.createClient === 'function') {
+    createClient = window.supabase.createClient;
+  }
   if (createClient) {
     window.SB = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   } else {
     window.SB = null;
-    console.warn('supabase.js: @supabase/supabase-js belum tersedia sebagai global. Pastikan <script src="https://esm.sh/@supabase/supabase-js@2?bundle"> dimuat sebelum supabase.js.');
+    console.warn('supabase.js: @supabase/supabase-js belum tersedia sebagai global. Pastikan <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> dimuat sebelum supabase.js.');
   }
 
   var SB = window.SB;
