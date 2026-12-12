@@ -104,7 +104,7 @@
       '<label for="loginPassword" style="display:block;margin:12px 0 4px">Kata sandi</label><input id="loginPassword" type="password" name="password" required style="width:100%;padding:8px;border:1px solid var(--garis);border-radius:8px;box-sizing:border-box">' +
       '<p id="loginGalat" role="alert" style="color:var(--bahaya);font-weight:600;margin:12px 0 0;display:none"></p>' +
       '<div class="baris-aksi" style="margin-top:16px"><button type="button" class="btn btn-garis" data-tutup>Batal</button><button class="btn" type="submit">Masuk</button></div>' +
-      '</form><p style="color:var(--redup);font-size:13px;margin-top:12px">Super Admin: <b>admin@rt02rw08palebon.id</b> / kata sandi default diatur di Supabase Auth.</p></div>', function (m) {
+      '</form><p style="color:var(--redup);font-size:13px;margin-top:12px">Login pake email yang terdaftar di Supabase.</p></div>', function (m) {
       $('#fLogin', m).addEventListener('submit', function (ev) {
         ev.preventDefault(); var f = ev.target;
         var galat = $('#loginGalat'); galat.style.display = 'none';
@@ -369,7 +369,7 @@
       '<label for="loginEmail" style="display:block;margin:10px 0 4px">Email</label><input id="loginEmail" type="email" name="email" required placeholder="admin@rt02rw08palebon.id" style="width:100%;padding:8px;border:1px solid var(--garis);border-radius:8px;box-sizing:border-box">' +
       '<label for="loginPassword" style="display:block;margin:12px 0 4px">Kata sandi</label><input id="loginPassword" type="password" name="password" required style="width:100%;padding:8px;border:1px solid var(--garis);border-radius:8px;box-sizing:border-box">' +
       '<p id="loginGalat" role="alert" style="color:var(--bahaya);font-weight:600;margin:12px 0 0;display:none"></p>' +
-      '<button class="btn" type="submit" style="width:100%;margin-top:16px">Masuk</button></form><p style="color:var(--redup);font-size:13px;margin-top:12px">Super Admin: <b>admin@rt02rw08palebon.id</b></p></div></div>';
+      '<button class="btn" type="submit" style="width:100%;margin-top:16px">Masuk</button></form><p style="color:var(--redup);font-size:13px;margin-top:12px">Login pake email yang terdaftar di Supabase.</p></div></div>';
       $('#fLoginPage').addEventListener('submit', function (ev) {
         ev.preventDefault(); var f = ev.target;
         var galat = $('#loginGalat'); galat.style.display = 'none';
