@@ -52,7 +52,7 @@
     enrollTotp: function () {
       return SB.auth.mfa.enroll({ factorType: 'totp', issuer: 'SAPA WARGA RT 02 RW 08' });
     },
-    listFactors: function () { return SB.auth.mfa.list(); },
+    listFactors: function () { return SB.auth.mfa.listFactors(); },
     challengeTotp: function (factorId) { return SB.auth.mfa.challenge({ factorId: factorId }); },
     verifyTotp: function (factorId, challengeId, code) {
       return SB.auth.mfa.verify({ factorId: factorId, challengeId: challengeId, code: code });
